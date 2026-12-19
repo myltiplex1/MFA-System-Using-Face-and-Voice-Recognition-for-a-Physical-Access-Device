@@ -36,6 +36,7 @@ Watch the project demo on Vimeo: [MFA](https://vimeo.com/1116588015?share=copy)
 - `servo_serial.py`: test face recognition + servo serial communication
 - `firmware/door_servo/door_servo.ino`: ESP8266 firmware that drives the door servo when the Jetson sends `Open`
 - `firmware/tests/servo_test/servo_test.ino`: servo sweep test for checking the servo and wiring
+- `firmware/tests/solenoid_relay_test/solenoid_relay_test.ino`: relay test for the solenoid lock option
 ---
 
 ## 🔧 Setup & Training
@@ -95,6 +96,18 @@ ser = serial.Serial('/dev/ttyUSB0', 9600, timeout=10)
 | Ground (brown or black) | GND |
 
 If the servo runs from an external 5 V supply, connect that supply's ground to the ESP8266 GND as well.
+
+#### Solenoid lock option
+`firmware/tests/solenoid_relay_test/solenoid_relay_test.ino` checks a solenoid lock driven through a relay module. It unlocks the solenoid for 10 seconds, locks it for 10 seconds and repeats, printing each step to the Serial Monitor at 9600 baud. The sketch drives the relay input LOW to unlock, which suits the common active-low relay modules.
+
+| Relay module pin | Connection |
+|---|---|
+| IN | ESP8266 D4 (GPIO2) |
+| VCC | ESP8266 VIN (5 V) |
+| GND | ESP8266 GND |
+| COM and NO | In series with the solenoid and its own power supply (usually 12 V) |
+
+Fit a flyback diode across the solenoid terminals to protect the relay contacts. The door firmware in `firmware/door_servo` drives a servo, so it needs adapting before it can drive the relay in the full device.
 
 ## ⚙️ Software prerequisites (Jetson Nano)
 - Python 3.6+ (or Python compatible with Jetson packages)
