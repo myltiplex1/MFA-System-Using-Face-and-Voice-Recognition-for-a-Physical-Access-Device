@@ -1,4 +1,4 @@
-# MFA Device — Face + Voice Multi-Factor Authentication
+# MFA Device: Face + Voice Multi-Factor Authentication
 
 A multi-factor authentication (MFA) device combining face and voice recognition, designed to run on an NVIDIA Jetson Nano. The device requires both facial recognition and voice verification before granting physical access. It is intended for secure spaces such as labs, offices, and data centers.
 
@@ -22,18 +22,20 @@ Watch the project demo on Vimeo: [MFA](https://vimeo.com/1116588015?share=copy)
 ---
 
 ## 📂 Project structure (summary)
-- `main.py` — Main entry point / device orchestration  
-- `train_faces.py` — Train and save face embeddings
-- `pir_capture.py` — Motion detection and image capture  
-- `display_utils.py` — TFT display initialization & text rendering  
-- `audio.py` — Audio recording utilities  
-- `audio_spec.py` — Convert audio to spectrogram  
-- `audio_pred.py` — Predict speaker class from spectrogram  
+- `main.py`: main entry point and device orchestration  
+- `train_faces.py`: train and save face embeddings
+- `pir_capture.py`: motion detection and image capture  
+- `display_utils.py`: TFT display initialization and text rendering  
+- `audio.py`: audio recording utilities  
+- `audio_spec.py`: convert audio to spectrogram  
+- `audio_pred.py`: predict speaker class from spectrogram  
 - `known/` - Folder with known faces (images for training) 
-- `model/voice/` — contain model and lebels.txt file
-- `image_capture.py` — initialization of camera and image capture
+- `model/voice/`: contains the model and labels.txt file
+- `image_capture.py`: camera initialization and image capture
 - `face_model.pkl`  - a pkl file with saved embeddings (generated after training)
-- `servo_serial.py` - test face recognition + servo serial communication
+- `servo_serial.py`: test face recognition + servo serial communication
+- `firmware/door_servo/door_servo.ino`: ESP8266 firmware that drives the door servo when the Jetson sends `Open`
+- `firmware/tests/servo_test/servo_test.ino`: servo sweep test for checking the servo and wiring
 ---
 
 ## 🔧 Setup & Training
@@ -67,7 +69,7 @@ python audio_pred.py
 ```
 ### 3. Configure Serial Communication
 - ESP8266 listens for the Open command over serial.
-- When access is granted: Jetson -> ESP8266: Open ESP8266 drives servo -> unlocks door ESP8266 -> Jetson: Closed when door is relocked
+- When access is granted, the Jetson sends `Open`. The ESP8266 sweeps the servo from 0° to 180° to unlock the door, holds it open for 5 seconds, sweeps it back to 0° and replies `Closed`. The whole cycle takes about 8 seconds, which fits inside the 10 second serial timeout in `main.py`.
 - Set the correct port in main.py:
 
 ```bash
@@ -78,9 +80,25 @@ ser = serial.Serial('/dev/ttyUSB0', 9600, timeout=10)
 - Replace /dev/ttyUSB0 with your actual serial port. On Windows this will be a COM port (for example COM3).
 - Ensure the baud rate and timeout match the ESP8266's configuration.
 
+### 4. Flash the ESP8266 door firmware
+1. Install the [Arduino IDE](https://www.arduino.cc/en/software) and add ESP8266 support by following the [ESP8266 Arduino core instructions](https://github.com/esp8266/Arduino#installing-with-boards-manager). The `Servo` library comes with the core.
+2. Wire the servo to the ESP8266 as shown in the table below.
+3. Upload `firmware/tests/servo_test/servo_test.ino` first. The servo should sweep back and forth continuously, which confirms the wiring.
+4. Upload `firmware/door_servo/door_servo.ino`.
+5. To test it on its own, open the Serial Monitor at 9600 baud with the line ending set to "Newline" and type `Open`. The servo should open, wait 5 seconds, close and print `Closed`.
+6. Connect the ESP8266 to the Jetson Nano with its USB cable. It appears on the Jetson as `/dev/ttyUSB0` (check with `ls /dev/ttyUSB*`).
+
+| Servo wire | ESP8266 (NodeMCU) pin |
+|---|---|
+| Signal (orange or yellow) | D4 (GPIO2) |
+| Power (red) | 5 V (VIN when the board is powered over USB, or an external 5 V supply) |
+| Ground (brown or black) | GND |
+
+If the servo runs from an external 5 V supply, connect that supply's ground to the ESP8266 GND as well.
+
 ## ⚙️ Software prerequisites (Jetson Nano)
 - Python 3.6+ (or Python compatible with Jetson packages)
-- face-recognition (requires dlib — install Jetson-compatible build)
+- face-recognition (requires dlib; install a Jetson-compatible build)
 - Packages (install on Jetson Nano):
   - cmake
   - gfortran
